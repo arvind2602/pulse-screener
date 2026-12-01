@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, BarChart3, Layers } from "lucide-react";
 import { formatPercent } from "@/lib/format";
 import type {
@@ -8,14 +8,14 @@ import type {
   ScreenerResponse,
   SortField,
 } from "@/lib/screener/types";
-import { FilterBar } from "./FilterBar";
+import { type AvailableMetrics, FilterBar } from "./FilterBar";
 import { ScreenerHeader } from "./ScreenerHeader";
 import { ScreenerTable } from "./ScreenerTable";
 import { TickerDetailDrawer } from "./TickerDetailDrawer";
 
 const DEFAULT_FILTER: ScreenerFilter = {
   type: "all",
-  sortBy: "marketCap",
+  sortBy: "volume",
   sortDir: "desc",
   limit: 120,
 };
@@ -79,12 +79,19 @@ export function ScreenerDashboard() {
           const body = (await res.json().catch(() => ({}))) as {
             error?: string;
           };
-          throw new Error(body.error ?? "Failed to fetch screener data");
+          throw new Error(
+            body.error ??
+              "Could not load market quotes right now. Please try again.",
+          );
         }
         const json = (await res.json()) as ScreenerResponse;
         setData(json);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Unknown error");
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Could not load market quotes right now.",
+        );
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -99,6 +106,15 @@ export function ScreenerDashboard() {
     }, 150);
     return () => clearTimeout(timer);
   }, [filter, loadScreener]);
+
+  const availableMetrics = useMemo<AvailableMetrics>(() => {
+    const items = data?.items ?? [];
+    return {
+      hasMarketCap: items.some((i) => i.marketCap !== null),
+      hasPe: items.some((i) => i.peRatio !== null),
+      hasDividend: items.some((i) => i.dividendYield !== null),
+    };
+  }, [data?.items]);
 
   const handleSort = (field: SortField) => {
     setFilter((prev) => ({
@@ -120,14 +136,14 @@ export function ScreenerDashboard() {
         onSelectSymbol={(sym) => setSelectedSymbol(sym)}
       />
 
-      <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-7xl space-y-4 px-4 py-5 sm:px-6">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="rounded-xl border border-slate-800/80 bg-slate-900/50 p-4">
+          <div className="rounded-xl border border-slate-800/80 bg-slate-900/50 px-4 py-3.5">
             <div className="flex items-center justify-between text-xs text-slate-400">
               <span>Matched Assets</span>
               <Layers className="h-4 w-4 text-cyan-400" />
             </div>
-            <div className="mt-1.5 text-2xl font-bold text-white tabular-nums">
+            <div className="mt-1 text-xl font-bold text-white tabular-nums sm:text-2xl">
               {summary ? summary.totalMatched : "—"}
               {summary && (
                 <span className="ml-1.5 text-xs font-normal text-slate-500">
@@ -137,13 +153,13 @@ export function ScreenerDashboard() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-800/80 bg-slate-900/50 p-4">
+          <div className="rounded-xl border border-slate-800/80 bg-slate-900/50 px-4 py-3.5">
             <div className="flex items-center justify-between text-xs text-slate-400">
               <span>Avg Daily Move</span>
               <BarChart3 className="h-4 w-4 text-indigo-400" />
             </div>
             <div
-              className={`mt-1.5 text-2xl font-bold tabular-nums ${
+              className={`mt-1 text-xl font-bold tabular-nums sm:text-2xl ${
                 (summary?.avgChangePercent ?? 0) >= 0
                   ? "text-emerald-400"
                   : "text-rose-400"
@@ -159,14 +175,14 @@ export function ScreenerDashboard() {
             onClick={() =>
               summary?.topGainer && setSelectedSymbol(summary.topGainer.symbol)
             }
-            className="rounded-xl border border-slate-800/80 bg-slate-900/50 p-4 text-left transition hover:border-emerald-500/40 disabled:opacity-60"
+            className="rounded-xl border border-slate-800/80 bg-slate-900/50 px-4 py-3.5 text-left transition hover:border-emerald-500/40 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 disabled:opacity-60"
           >
             <div className="flex items-center justify-between text-xs text-slate-400">
               <span>Top Gainer</span>
               <ArrowUpRight className="h-4 w-4 text-emerald-400" />
             </div>
-            <div className="mt-1.5 flex items-baseline gap-2 tabular-nums">
-              <span className="text-xl font-bold text-white">
+            <div className="mt-1 flex items-baseline gap-2 tabular-nums">
+              <span className="text-lg font-bold text-white sm:text-xl">
                 {summary?.topGainer?.symbol ?? "—"}
               </span>
               {summary?.topGainer && (
@@ -183,14 +199,14 @@ export function ScreenerDashboard() {
             onClick={() =>
               summary?.topLoser && setSelectedSymbol(summary.topLoser.symbol)
             }
-            className="rounded-xl border border-slate-800/80 bg-slate-900/50 p-4 text-left transition hover:border-rose-500/40 disabled:opacity-60"
+            className="rounded-xl border border-slate-800/80 bg-slate-900/50 px-4 py-3.5 text-left transition hover:border-rose-500/40 focus:outline-none focus:ring-2 focus:ring-rose-500/30 disabled:opacity-60"
           >
             <div className="flex items-center justify-between text-xs text-slate-400">
               <span>Top Loser</span>
               <ArrowDownRight className="h-4 w-4 text-rose-400" />
             </div>
-            <div className="mt-1.5 flex items-baseline gap-2 tabular-nums">
-              <span className="text-xl font-bold text-white">
+            <div className="mt-1 flex items-baseline gap-2 tabular-nums">
+              <span className="text-lg font-bold text-white sm:text-xl">
                 {summary?.topLoser?.symbol ?? "—"}
               </span>
               {summary?.topLoser && (
@@ -205,23 +221,33 @@ export function ScreenerDashboard() {
         <FilterBar
           filter={filter}
           sectors={summary?.sectors ?? []}
+          availableMetrics={availableMetrics}
           onChange={setFilter}
           onReset={() => setFilter(DEFAULT_FILTER)}
         />
 
         {error && (
-          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
-            {error}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => loadScreener(filter, true)}
+              className="rounded-lg border border-rose-400/40 bg-rose-500/20 px-3 py-1 text-xs font-medium text-rose-100 hover:bg-rose-500/30"
+            >
+              Try again
+            </button>
           </div>
         )}
 
         <ScreenerTable
           items={data?.items ?? []}
           loading={loading}
-          sortBy={filter.sortBy ?? "marketCap"}
+          sortBy={filter.sortBy ?? "volume"}
           sortDir={filter.sortDir ?? "desc"}
+          availableMetrics={availableMetrics}
           onSort={handleSort}
           onSelectSymbol={(sym) => setSelectedSymbol(sym)}
+          onResetFilters={() => setFilter(DEFAULT_FILTER)}
         />
       </main>
 

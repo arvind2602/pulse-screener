@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ArrowUpDown, TrendingUp } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, RotateCcw, TrendingUp } from "lucide-react";
 import {
   formatCompactNumber,
   formatCurrency,
@@ -12,14 +12,17 @@ import type {
   SortDirection,
   SortField,
 } from "@/lib/screener/types";
+import type { AvailableMetrics } from "./FilterBar";
 
 interface ScreenerTableProps {
   items: ScreenerItem[];
   loading: boolean;
   sortBy: SortField;
   sortDir: SortDirection;
+  availableMetrics: AvailableMetrics;
   onSort: (field: SortField) => void;
   onSelectSymbol: (symbol: string) => void;
+  onResetFilters: () => void;
 }
 
 function RangeBar({
@@ -56,8 +59,10 @@ export function ScreenerTable({
   loading,
   sortBy,
   sortDir,
+  availableMetrics,
   onSort,
   onSelectSymbol,
+  onResetFilters,
 }: ScreenerTableProps) {
   const SortIcon = ({ field }: { field: SortField }) => {
     if (sortBy !== field) {
@@ -74,7 +79,7 @@ export function ScreenerTable({
     <button
       type="button"
       onClick={() => onSort(field)}
-      className={`inline-flex items-center gap-1 font-medium text-slate-400 transition hover:text-white ${
+      className={`inline-flex items-center gap-1 font-medium text-slate-400 transition hover:text-white focus:text-white focus:outline-none ${
         alignRight ? "justify-end" : "justify-start"
       }`}
     >
@@ -87,8 +92,11 @@ export function ScreenerTable({
     return (
       <div className="rounded-xl border border-slate-800/80 bg-slate-900/40 p-12 text-center">
         <div className="mx-auto mb-3 h-7 w-7 animate-spin rounded-full border-2 border-slate-700 border-t-cyan-400" />
-        <p className="text-sm text-slate-300">
-          Fetching live Stock & ETF rates from Yahoo Finance...
+        <p className="text-sm font-medium text-slate-200">
+          Loading live Stock &amp; ETF rates...
+        </p>
+        <p className="mt-1 text-xs text-slate-500">
+          Fetching quotes from Yahoo Finance
         </p>
       </div>
     );
@@ -97,13 +105,22 @@ export function ScreenerTable({
   if (items.length === 0) {
     return (
       <div className="rounded-xl border border-slate-800/80 bg-slate-900/40 p-12 text-center">
-        <TrendingUp className="mx-auto mb-2 h-8 w-8 text-slate-600" />
+        <TrendingUp className="mx-auto mb-2.5 h-8 w-8 text-slate-600" />
         <p className="text-sm font-medium text-slate-200">
-          No assets match your current filters
+          No stocks or ETFs match these filters
         </p>
         <p className="mt-1 text-xs text-slate-400">
-          Try relaxing your P/E, Dividend Yield, or Market Cap filters.
+          Try clearing your search or broadening your sector and valuation
+          criteria.
         </p>
+        <button
+          type="button"
+          onClick={onResetFilters}
+          className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          <span>Clear all filters</span>
+        </button>
       </div>
     );
   }
@@ -115,22 +132,32 @@ export function ScreenerTable({
           <thead>
             <tr className="border-b border-slate-800 bg-slate-900/90 text-[11px] uppercase tracking-wider">
               <th className="px-4 py-3">{thBtn("symbol", "Ticker", false)}</th>
-              <th className="px-3 py-3 text-slate-400">Type / Sector</th>
+              <th className="hidden px-3 py-3 text-slate-400 sm:table-cell">
+                Type / Sector
+              </th>
               <th className="px-3 py-3 text-right">{thBtn("price", "Price")}</th>
               <th className="px-3 py-3 text-right">
                 {thBtn("changePercent", "Change")}
               </th>
-              <th className="px-3 py-3 text-right">
-                {thBtn("marketCap", "Market Cap")}
-              </th>
-              <th className="px-3 py-3 text-right">{thBtn("peRatio", "P/E")}</th>
-              <th className="px-3 py-3 text-right">
-                {thBtn("dividendYield", "Div Yield")}
-              </th>
+              {availableMetrics.hasMarketCap && (
+                <th className="px-3 py-3 text-right">
+                  {thBtn("marketCap", "Market Cap")}
+                </th>
+              )}
+              {availableMetrics.hasPe && (
+                <th className="px-3 py-3 text-right">{thBtn("peRatio", "P/E")}</th>
+              )}
+              {availableMetrics.hasDividend && (
+                <th className="px-3 py-3 text-right">
+                  {thBtn("dividendYield", "Div Yield")}
+                </th>
+              )}
               <th className="px-3 py-3 text-right">
                 {thBtn("volume", "Volume")}
               </th>
-              <th className="px-4 py-3 text-right text-slate-400">52W Range</th>
+              <th className="hidden px-4 py-3 text-right text-slate-400 md:table-cell">
+                52W Range
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/60">
@@ -139,8 +166,15 @@ export function ScreenerTable({
               return (
                 <tr
                   key={item.symbol}
+                  tabIndex={0}
                   onClick={() => onSelectSymbol(item.symbol)}
-                  className="cursor-pointer transition hover:bg-slate-800/50"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onSelectSymbol(item.symbol);
+                    }
+                  }}
+                  className="cursor-pointer transition hover:bg-slate-800/50 focus:bg-slate-800/60 focus:outline-none"
                 >
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2.5">
@@ -157,14 +191,14 @@ export function ScreenerTable({
                         <div className="font-semibold text-white">
                           {item.symbol}
                         </div>
-                        <div className="max-w-[190px] truncate text-[11px] text-slate-400">
+                        <div className="max-w-[160px] truncate text-[11px] text-slate-400 sm:max-w-[210px]">
                           {item.name}
                         </div>
                       </div>
                     </div>
                   </td>
 
-                  <td className="px-3 py-3">
+                  <td className="hidden px-3 py-3 sm:table-cell">
                     <div className="flex flex-col gap-0.5">
                       <span
                         className={`inline-block w-fit rounded px-1.5 py-0.5 text-[10px] font-semibold ${
@@ -197,25 +231,31 @@ export function ScreenerTable({
                     </span>
                   </td>
 
-                  <td className="px-3 py-3 text-right text-slate-300 tabular-nums">
-                    {formatCompactNumber(item.marketCap, "$")}
-                  </td>
+                  {availableMetrics.hasMarketCap && (
+                    <td className="px-3 py-3 text-right text-slate-300 tabular-nums">
+                      {formatCompactNumber(item.marketCap, "$")}
+                    </td>
+                  )}
 
-                  <td className="px-3 py-3 text-right text-slate-300 tabular-nums">
-                    {formatRatio(item.peRatio)}
-                  </td>
+                  {availableMetrics.hasPe && (
+                    <td className="px-3 py-3 text-right text-slate-300 tabular-nums">
+                      {formatRatio(item.peRatio)}
+                    </td>
+                  )}
 
-                  <td className="px-3 py-3 text-right text-slate-300 tabular-nums">
-                    {item.dividendYield !== null
-                      ? `${item.dividendYield.toFixed(2)}%`
-                      : "—"}
-                  </td>
+                  {availableMetrics.hasDividend && (
+                    <td className="px-3 py-3 text-right text-slate-300 tabular-nums">
+                      {item.dividendYield !== null
+                        ? `${item.dividendYield.toFixed(2)}%`
+                        : "—"}
+                    </td>
+                  )}
 
                   <td className="px-3 py-3 text-right text-slate-400 tabular-nums">
                     {formatCompactNumber(item.volume)}
                   </td>
 
-                  <td className="px-4 py-3">
+                  <td className="hidden px-4 py-3 md:table-cell">
                     <div className="flex justify-end">
                       <RangeBar
                         low={item.fiftyTwoWeekLow}

@@ -467,6 +467,9 @@ export function App() {
   const isSearch = payload.view === "search";
   const items = isSearch ? payload.items : payload.screener.items;
   const activeFilter: ScreenerFilter = isSearch ? {} : payload.filter;
+  const hasMarketCap = items.some((i) => i.marketCap !== null);
+  const hasPe = items.some((i) => i.peRatio !== null);
+  const hasDividend = items.some((i) => i.dividendYield !== null);
 
   const toggleSort = (field: SortField) => {
     if (isSearch) return;
@@ -622,23 +625,35 @@ export function App() {
               >
                 Change
               </th>
-              <th
-                style={{ padding: "8px 8px", textAlign: "right", cursor: "pointer" }}
-                onClick={() => toggleSort("marketCap")}
-              >
-                Mkt Cap
-              </th>
-              <th
-                style={{ padding: "8px 8px", textAlign: "right", cursor: "pointer" }}
-                onClick={() => toggleSort("peRatio")}
-              >
-                P/E
-              </th>
+              {hasMarketCap && (
+                <th
+                  style={{ padding: "8px 8px", textAlign: "right", cursor: "pointer" }}
+                  onClick={() => toggleSort("marketCap")}
+                >
+                  Mkt Cap
+                </th>
+              )}
+              {hasPe && (
+                <th
+                  style={{ padding: "8px 8px", textAlign: "right", cursor: "pointer" }}
+                  onClick={() => toggleSort("peRatio")}
+                >
+                  P/E
+                </th>
+              )}
+              {hasDividend && (
+                <th
+                  style={{ padding: "8px 10px", textAlign: "right", cursor: "pointer" }}
+                  onClick={() => toggleSort("dividendYield")}
+                >
+                  Div %
+                </th>
+              )}
               <th
                 style={{ padding: "8px 10px", textAlign: "right", cursor: "pointer" }}
-                onClick={() => toggleSort("dividendYield")}
+                onClick={() => toggleSort("volume")}
               >
-                Div %
+                Volume
               </th>
             </tr>
           </thead>
@@ -688,16 +703,25 @@ export function App() {
                   >
                     {fmtPct(item.changePercent)}
                   </td>
-                  <td style={{ padding: "7px 8px", textAlign: "right" }}>
-                    {fmtCompact(item.marketCap, "$")}
-                  </td>
-                  <td style={{ padding: "7px 8px", textAlign: "right" }}>
-                    {item.peRatio !== null ? item.peRatio.toFixed(1) : "—"}
-                  </td>
-                  <td style={{ padding: "7px 10px", textAlign: "right" }}>
-                    {item.dividendYield !== null
-                      ? `${item.dividendYield.toFixed(2)}%`
-                      : "—"}
+                  {hasMarketCap && (
+                    <td style={{ padding: "7px 8px", textAlign: "right" }}>
+                      {fmtCompact(item.marketCap, "$")}
+                    </td>
+                  )}
+                  {hasPe && (
+                    <td style={{ padding: "7px 8px", textAlign: "right" }}>
+                      {item.peRatio !== null ? item.peRatio.toFixed(1) : "—"}
+                    </td>
+                  )}
+                  {hasDividend && (
+                    <td style={{ padding: "7px 10px", textAlign: "right" }}>
+                      {item.dividendYield !== null
+                        ? `${item.dividendYield.toFixed(2)}%`
+                        : "—"}
+                    </td>
+                  )}
+                  <td style={{ padding: "7px 10px", textAlign: "right", opacity: 0.8 }}>
+                    {fmtCompact(item.volume)}
                   </td>
                 </tr>
               );

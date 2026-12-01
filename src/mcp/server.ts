@@ -17,7 +17,10 @@ import {
 
 const APP_RESOURCE_URI = "ui://screener/app.html";
 const DEFAULT_WEB_BASE_URL =
-  process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  process.env.NEXT_PUBLIC_APP_URL ??
+  (process.env.VERCEL
+    ? "https://screener-one-delta.vercel.app"
+    : "http://localhost:3000");
 
 function loadMcpAppHtml(): string {
   const candidates = [

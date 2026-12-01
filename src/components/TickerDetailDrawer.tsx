@@ -160,6 +160,15 @@ export function TickerDetailDrawer({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!symbol) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [symbol, onClose]);
+
+  useEffect(() => {
     if (!symbol) {
       setDetail(null);
       return;
