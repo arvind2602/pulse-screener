@@ -7,13 +7,15 @@ async function handleMcpRequest(req: Request): Promise<Response> {
   const server = createScreenerMcpServer();
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
+    enableJsonResponse: true,
   });
 
   await server.connect(transport);
   try {
     return await transport.handleRequest(req);
-  } finally {
-    await server.close();
+  } catch (error) {
+    await server.close().catch(() => {});
+    throw error;
   }
 }
 
